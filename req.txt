@@ -1,0 +1,1417 @@
+# Implementation Plan - Database Migrations E-Arsip KKUSB Production
+
+This plan creates a production-ready database schema for the Electronic Archive Management System (E-Arsip KKUSB).
+
+The database design follows enterprise Document Management System (DMS) standards while remaining optimized for cooperative/company usage.
+
+Target Stack:
+
+- Laravel 12
+- PHP 8.2+
+- MySQL
+- TailAdmin Template
+- Blade
+- Spatie Permission
+- TCPDF
+- Laravel Excel
+
+
+==================================================
+PACKAGE INSTALLATION
+==================================================
+
+Install required packages:
+
+composer require spatie/laravel-permission
+
+composer require maatwebsite/excel:^3.1
+
+composer require elibyy/tcpdf-laravel:^13.0
+
+
+Publish:
+
+Spatie Permission migration and config.
+
+
+==================================================
+DATABASE RULES
+==================================================
+
+Rules:
+
+- Use id as primary key
+- Add uuid for public identifier
+- Use Laravel foreignId relationship
+- Use indexes for frequently searched columns
+- Use softDeletes for important transaction data
+- Use timestamps for every table
+- Never hard delete archive data
+- Use checksum SHA256 for document validation
+- Follow Laravel naming convention
+
+
+==================================================
+IMPORTANT MIGRATION ORDER
+==================================================
+
+
+01_create_units_table
+
+
+Fields:
+
+id
+
+code unique
+
+name
+
+short_name
+
+color nullable
+
+description nullable
+
+timestamps
+
+
+
+
+
+==================================================
+
+
+02_modify_users_table
+
+
+Keep Laravel default users migration.
+
+Add:
+
+
+uuid unique
+
+nik unique nullable
+
+email_verified_at
+
+unit_id FK nullable
+
+softDeletes
+
+
+
+Final users:
+
+
+id
+
+uuid
+
+nik
+
+name
+
+email
+
+email_verified_at
+
+password
+
+unit_id
+
+remember_token
+
+timestamps
+
+softDeletes
+
+
+
+
+
+==================================================
+
+
+03_laravel_default_tables
+
+
+Keep Laravel default:
+
+
+password_reset_tokens
+
+sessions
+
+cache
+
+cache_locks
+
+jobs
+
+failed_jobs
+
+job_batches
+
+personal_access_tokens
+
+
+
+
+
+==================================================
+
+
+04_create_permission_tables
+
+
+From Spatie:
+
+
+roles
+
+permissions
+
+model_has_roles
+
+model_has_permissions
+
+role_has_permissions
+
+
+
+
+
+==================================================
+
+
+05_create_notifications_table
+
+
+Laravel Notification
+
+
+Fields:
+
+
+uuid id primary
+
+type
+
+notifiable morph
+
+data
+
+read_at
+
+timestamps
+
+
+
+
+
+
+==================================================
+MASTER DATA
+==================================================
+
+
+06_create_categories_table
+
+
+Fields:
+
+
+id
+
+code unique
+
+name
+
+description
+
+retention_years
+
+unit_id FK nullable
+
+created_by FK nullable users
+
+timestamps
+
+
+Indexes:
+
+code
+
+unit_id
+
+
+
+
+
+
+==================================================
+
+
+07_create_document_types_table
+
+
+Fields:
+
+
+id
+
+name
+
+description
+
+created_by FK nullable users
+
+timestamps
+
+
+
+
+
+Example:
+
+
+Surat
+
+Kontrak
+
+Invoice
+
+SOP
+
+SK
+
+
+
+
+
+
+==================================================
+
+
+08_create_letter_types_table
+
+
+Fields:
+
+
+id
+
+name
+
+color
+
+description
+
+unit_id FK nullable
+
+created_by FK nullable users
+
+timestamps
+
+
+
+
+
+
+==================================================
+
+
+09_create_pengirims_table
+
+
+Fields:
+
+
+id
+
+nama
+
+alamat
+
+telepon
+
+email
+
+created_by FK nullable users
+
+timestamps
+
+
+
+
+
+
+
+==================================================
+SYSTEM CONFIG
+==================================================
+
+
+10_create_system_settings_table
+
+
+Purpose:
+
+Store application dynamic configuration.
+
+
+Fields:
+
+
+id
+
+key unique
+
+value text nullable
+
+timestamps
+
+
+
+Example:
+
+company_name
+
+logo
+
+letter_format
+
+retention_default
+
+
+
+
+
+
+==================================================
+
+
+11_create_numbering_sequences_table
+
+
+Purpose:
+
+Avoid duplicate document numbering.
+
+
+Fields:
+
+
+id
+
+module
+
+prefix
+
+year
+
+month nullable
+
+last_number
+
+timestamps
+
+
+
+Add unique:
+
+
+module
+
+year
+
+month
+
+
+
+Example module:
+
+ARCHIVE
+
+OUTGOING
+
+KORIN
+
+
+
+
+
+
+
+==================================================
+SURAT MANAGEMENT
+==================================================
+
+
+12_create_incoming_letters_table
+
+
+Fields:
+
+
+id
+
+uuid unique
+
+no_surat
+
+tanggal
+
+pengirim_id FK
+
+referensi nullable
+
+tentang
+
+status enum:
+
+
+baru
+
+diproses
+
+selesai
+
+
+disposisi nullable
+
+timestamps
+
+softDeletes
+
+
+
+Indexes:
+
+no_surat
+
+tanggal
+
+status
+
+
+
+
+
+
+==================================================
+
+
+13_create_outgoing_letters_table
+
+
+Fields:
+
+
+id
+
+uuid unique
+
+tanggal
+
+nomor_surat
+
+unit_id FK
+
+category_id FK nullable
+
+kepada
+
+perihal
+
+referensi nullable
+
+keterangan nullable
+
+timestamps
+
+softDeletes
+
+
+
+
+Auto number format:
+
+
+001/USPPS/ADM/VI/2026
+
+
+
+
+
+
+==================================================
+
+
+14_create_letter_attachments_table
+
+
+Use polymorphic relationship.
+
+
+Fields:
+
+
+id
+
+letterable_id
+
+letterable_type
+
+file_name
+
+file_path
+
+file_size
+
+mime_type
+
+checksum_sha256
+
+uploaded_by FK users
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+KORIN MODULE
+==================================================
+
+
+15_create_korins_table
+
+
+Fields:
+
+
+id
+
+uuid unique
+
+nomor_surat
+
+tanggal_surat
+
+perihal
+
+isi text
+
+unit_pengirim_id FK
+
+dibuat_oleh FK users
+
+
+status enum:
+
+
+Baru
+
+Pending
+
+Selesai
+
+Ditolak
+
+
+
+file_path nullable
+
+is_esign boolean default false
+
+timestamps
+
+softDeletes
+
+
+
+Indexes:
+
+nomor_surat
+
+status
+
+
+
+
+
+
+
+
+==================================================
+
+
+16_create_korin_tujuans_table
+
+
+Fields:
+
+
+id
+
+korin_id FK
+
+unit_tujuan_id FK
+
+status_baca enum:
+
+
+belum_dibaca
+
+dibaca
+
+
+timestamps
+
+
+
+
+
+
+
+==================================================
+
+
+17_create_korin_disposisis_table
+
+
+Fields:
+
+
+id
+
+korin_id FK
+
+dari_user_id FK users
+
+ke_user_id FK users
+
+catatan nullable
+
+status
+
+tanggal_disposisi
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+
+
+18_create_korin_histories_table
+
+
+Purpose:
+
+Tracking korin workflow.
+
+
+Fields:
+
+
+id
+
+korin_id FK
+
+user_id FK
+
+action
+
+notes nullable
+
+timestamps
+
+
+
+
+
+
+
+==================================================
+PHYSICAL ARCHIVE
+==================================================
+
+
+19_create_archive_racks_table
+
+
+Fields:
+
+
+id
+
+code unique
+
+name
+
+location
+
+capacity
+
+status
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+
+
+20_create_archive_boxes_table
+
+
+Fields:
+
+
+id
+
+code unique
+
+name
+
+archive_rack_id FK
+
+status
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+
+
+21_create_ordners_table
+
+
+Fields:
+
+
+id
+
+unit_id FK
+
+category_id FK
+
+code unique
+
+period
+
+archive_box_id FK nullable
+
+status
+
+retention_expires_at
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+DIGITAL ARCHIVE
+==================================================
+
+
+22_create_archives_table
+
+
+Fields:
+
+
+id
+
+uuid unique
+
+code
+
+title
+
+description nullable
+
+category_id FK
+
+document_type_id FK
+
+unit_id FK
+
+uploaded_by FK users
+
+pic_id FK users nullable
+
+
+
+status enum:
+
+
+draft
+
+waiting_approval
+
+approved
+
+rejected
+
+inactive
+
+permanent
+
+
+
+shelf_code nullable
+
+qr_code nullable
+
+ordner_id FK nullable
+
+
+timestamps
+
+softDeletes
+
+
+
+Indexes:
+
+code
+
+status
+
+unit_id
+
+category_id
+
+
+
+
+
+
+
+
+
+==================================================
+
+
+23_create_archive_files_table
+
+
+Fields:
+
+
+id
+
+archive_id FK restrict delete
+
+original_name
+
+file_path
+
+extension
+
+mime_type
+
+file_size
+
+checksum_sha256
+
+uploaded_by FK users
+
+timestamps
+
+softDeletes
+
+
+
+
+
+
+
+==================================================
+
+
+24_create_archive_versions_table
+
+
+Fields:
+
+
+id
+
+archive_id FK
+
+archive_file_id FK
+
+version
+
+notes nullable
+
+created_by FK users
+
+timestamps
+
+
+
+
+
+Example:
+
+
+V1 Original
+
+V2 Revision
+
+V3 Final
+
+
+
+
+
+
+
+==================================================
+
+
+25_create_archive_approvals_table
+
+
+Fields:
+
+
+id
+
+archive_id FK
+
+approver_id FK users
+
+
+status enum:
+
+
+pending
+
+approved
+
+rejected
+
+
+note nullable
+
+approved_at nullable
+
+timestamps
+
+
+
+
+
+
+
+
+
+==================================================
+
+
+26_create_archive_permissions_table
+
+
+Fields:
+
+
+id
+
+archive_id FK
+
+user_id FK nullable
+
+unit_id FK nullable
+
+
+can_view boolean
+
+can_download boolean
+
+can_print boolean
+
+
+timestamps
+
+
+
+
+
+
+
+
+
+==================================================
+ARCHIVE TRACKING
+==================================================
+
+
+27_create_archive_loans_table
+
+
+Fields:
+
+
+id
+
+archive_id FK
+
+borrower_id FK users
+
+
+loan_date
+
+return_date nullable
+
+
+
+status enum:
+
+
+requested
+
+approved
+
+returned
+
+
+
+approved_by FK nullable users
+
+
+timestamps
+
+softDeletes
+
+
+
+
+
+
+
+==================================================
+
+
+28_create_archive_movements_table
+
+
+Fields:
+
+
+id
+
+archive_id FK
+
+
+from_ordner_id FK nullable
+
+
+to_ordner_id FK nullable
+
+
+moved_by FK users
+
+
+note nullable
+
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+RETENTION MANAGEMENT
+==================================================
+
+
+29_create_retention_rules_table
+
+
+Fields:
+
+
+id
+
+category_id FK
+
+
+active_years
+
+inactive_years
+
+
+final_action enum:
+
+
+destroy
+
+permanent
+
+review
+
+
+timestamps
+
+
+
+
+
+
+
+==================================================
+AUDIT SYSTEM
+==================================================
+
+
+30_create_activity_logs_table
+
+
+Fields:
+
+
+id
+
+user_id FK nullable
+
+
+loggable polymorphic nullable
+
+
+module
+
+action
+
+
+old_data json nullable
+
+
+new_data json nullable
+
+
+ip_address nullable
+
+
+user_agent nullable
+
+
+timestamps
+
+
+
+
+Track:
+
+
+CREATE
+
+UPDATE
+
+DELETE
+
+DOWNLOAD
+
+PRINT
+
+APPROVE
+
+
+
+
+
+
+
+
+==================================================
+
+
+31_create_login_histories_table
+
+
+Fields:
+
+
+id
+
+
+user_id FK
+
+
+ip_address nullable
+
+
+device nullable
+
+
+login_at
+
+
+timestamps
+
+
+
+
+
+
+
+
+==================================================
+IMPORT MONITORING
+==================================================
+
+
+32_create_import_histories_table
+
+
+Purpose:
+
+Track Excel import process.
+
+
+
+Fields:
+
+
+id
+
+module
+
+file_name
+
+
+success_count
+
+
+failed_count
+
+
+errors json nullable
+
+
+uploaded_by FK users
+
+
+timestamps
+
+
+
+
+
+
+
+==================================================
+FINAL VERIFICATION
+==================================================
+
+
+Run:
+
+
+php artisan migrate:fresh
+
+
+Expected:
+
+
+No foreign key error
+
+No duplicate table
+
+No migration conflict
+
+
+
+
+Test rollback:
+
+
+php artisan migrate:rollback
+
+
+
+Check:
+
+
+php artisan migrate:status
+
+
+
+
+
+
+==================================================
+FINAL MODULES
+==================================================
+
+
+Authentication
+
+Role Permission
+
+Master Data
+
+Incoming Letter
+
+Outgoing Letter
+
+Korin
+
+Digital Archive
+
+Physical Archive
+
+Archive Approval
+
+Archive Permission
+
+Archive Loan
+
+Archive Tracking
+
+Retention
+
+Audit Log
+
+Excel Import Export
+
+PDF Report
+
+
+Database must be production ready.
