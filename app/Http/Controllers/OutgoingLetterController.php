@@ -25,7 +25,7 @@ class OutgoingLetterController extends Controller
                   ->orWhere('kepada', 'like', "%{$search}%");
         }
 
-        $letters = $query->latest('tanggal')->paginate(10);
+        $letters = $query->latest()->paginate(10);
         return view('outgoing_letters.index', compact('letters'));
     }
 
@@ -70,21 +70,16 @@ class OutgoingLetterController extends Controller
             $month = (int)$date->format('m');
             $romanMonth = $this->getRomanNumeral($month);
 
-            // Fetch or create numbering sequence (continuous throughout the year)
-            $sequence = NumberingSequence::firstOrCreate(
-                [
-                    'module' => 'OUTGOING',
-                    'year' => $year,
-                    'month' => null,
-                ],
-                [
-                    'prefix' => 'OUT',
-                    'last_number' => 0,
-                ]
-            );
+            // Get max number from the database for the given year
+            $lastLetterNumber = OutgoingLetter::whereYear('tanggal', $year)
+                ->get(['nomor_surat'])
+                ->map(function($letter) {
+                    $parts = explode('.', $letter->nomor_surat);
+                    return is_numeric($parts[0]) ? (int)$parts[0] : 0;
+                })
+                ->max();
 
-            $nextNumber = $sequence->last_number + 1;
-            $sequence->update(['last_number' => $nextNumber]);
+            $nextNumber = $lastLetterNumber ? $lastLetterNumber + 1 : 1;
 
             $monthStr = sprintf('%02d', $month);
             $nomorSurat = sprintf('%03d', $nextNumber) . '.' . $unit->code . '/' . ($documentType->code ?? 'GEN') . '/' . $monthStr . '.' . $year;

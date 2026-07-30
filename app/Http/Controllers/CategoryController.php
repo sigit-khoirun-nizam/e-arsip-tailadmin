@@ -87,7 +87,14 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        $category->delete();
-        return redirect()->route('categories.index')->with('success', 'Category deleted successfully.');
+        try {
+            $category->delete();
+            return redirect()->route('categories.index')->with('success', 'Category deleted successfully.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() == 23000) {
+                return redirect()->route('categories.index')->with('error', 'Kategori tidak dapat dihapus karena masih digunakan pada data arsip.');
+            }
+            return redirect()->route('categories.index')->with('error', 'Terjadi kesalahan saat menghapus kategori.');
+        }
     }
 }

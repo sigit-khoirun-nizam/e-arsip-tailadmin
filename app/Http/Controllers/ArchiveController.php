@@ -158,7 +158,7 @@ class ArchiveController extends Controller
                     'unit_id' => $request->unit_id,
                     'uploaded_by' => Auth::id(),
                     'pic_id' => null,
-                    'status' => '19', // defaults to pending approval (19)
+                    'status' => '12', // defaults to draft (12)
                     'shelf_code' => $request->shelf_code,
                     'ordner_id' => $request->ordner_id,
                     'qr_code' => '', // Will be updated below
