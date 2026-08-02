@@ -31,8 +31,17 @@ class OutgoingLetterController extends Controller
 
     public function create()
     {
-        $units = Unit::all();
-        $documentTypes = DocumentType::all();
+        $user = auth()->user();
+        if ($user->hasRole('Super Admin')) {
+            $units = Unit::all();
+        } else {
+            $units = Unit::where('id', $user->unit_id)->get();
+        }
+        if ($user->hasRole('Super Admin')) {
+            $documentTypes = DocumentType::all();
+        } else {
+            $documentTypes = DocumentType::where('unit_id', $user->unit_id)->orWhereNull('unit_id')->get();
+        }
         
         // Ambil surat keluar terakhir untuk diperiksa apakah sudah mengunggah berkas
         $lastLetter = OutgoingLetter::withCount('letterAttachments')->latest('id')->first();
@@ -118,8 +127,17 @@ class OutgoingLetterController extends Controller
 
     public function edit(OutgoingLetter $outgoingLetter)
     {
-        $units = Unit::all();
-        $documentTypes = DocumentType::all();
+        $user = auth()->user();
+        if ($user->hasRole('Super Admin')) {
+            $units = Unit::all();
+        } else {
+            $units = Unit::where('id', $user->unit_id)->get();
+        }
+        if ($user->hasRole('Super Admin')) {
+            $documentTypes = DocumentType::all();
+        } else {
+            $documentTypes = DocumentType::where('unit_id', $user->unit_id)->orWhereNull('unit_id')->get();
+        }
         return view('outgoing_letters.edit', compact('outgoingLetter', 'units', 'documentTypes'));
     }
 

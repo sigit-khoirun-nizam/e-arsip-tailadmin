@@ -64,19 +64,16 @@ class OrdnerController extends Controller
         $categoryCode = $category->code;
         $year = preg_match('/^\d{4}$/', $request->period) ? (int)$request->period : date('Y');
 
-        $sequence = \App\Models\NumberingSequence::firstOrCreate(
-            [
-                'module' => 'ORDNER_' . $categoryCode,
-                'year' => $year,
-            ],
-            [
-                'prefix' => 'ORD',
-                'last_number' => 0,
-            ]
-        );
+        $lastOrdner = Ordner::where('category_id', $category->id)
+            ->where('period', $request->period)
+            ->get(['code'])
+            ->map(function($ordner) {
+                $parts = explode('/', $ordner->code);
+                return isset($parts[1]) && is_numeric($parts[1]) ? (int)$parts[1] : 0;
+            })
+            ->max();
 
-        $nextNumber = $sequence->last_number + 1;
-        $sequence->update(['last_number' => $nextNumber]);
+        $nextNumber = $lastOrdner ? $lastOrdner + 1 : 1;
 
         $generatedCode = $categoryCode . '/' . sprintf('%03d', $nextNumber) . '/' . $request->period;
 
@@ -99,11 +96,16 @@ class OrdnerController extends Controller
         $categoryCode = $category->code;
         $year = preg_match('/^\d{4}$/', $request->period) ? (int)$request->period : date('Y');
 
-        $sequence = \App\Models\NumberingSequence::where('module', 'ORDNER_' . $categoryCode)
-            ->where('year', $year)
-            ->first();
+        $lastOrdner = Ordner::where('category_id', $category->id)
+            ->where('period', $request->period)
+            ->get(['code'])
+            ->map(function($ordner) {
+                $parts = explode('/', $ordner->code);
+                return isset($parts[1]) && is_numeric($parts[1]) ? (int)$parts[1] : 0;
+            })
+            ->max();
 
-        $nextNumber = $sequence ? $sequence->last_number + 1 : 1;
+        $nextNumber = $lastOrdner ? $lastOrdner + 1 : 1;
         $generatedCode = $categoryCode . '/' . sprintf('%03d', $nextNumber) . '/' . $request->period;
 
         return response()->json([

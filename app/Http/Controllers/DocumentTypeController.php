@@ -16,6 +16,13 @@ class DocumentTypeController extends Controller
 
         $query = DocumentType::with(['creator', 'unit']);
 
+        if (!auth()->user()->hasRole('Super Admin')) {
+            $query->where(function($q) {
+                $q->where('unit_id', auth()->user()->unit_id)
+                  ->orWhereNull('unit_id');
+            });
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where('name', 'like', "%{$search}%")
@@ -32,7 +39,12 @@ class DocumentTypeController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk halaman ini.');
         }
 
-        $units = \App\Models\Unit::all();
+        $user = auth()->user();
+        if ($user->hasRole('Super Admin')) {
+            $units = \App\Models\Unit::all();
+        } else {
+            $units = \App\Models\Unit::where('id', $user->unit_id)->get();
+        }
         return view('document_types.create', compact('units'));
     }
 
@@ -66,7 +78,12 @@ class DocumentTypeController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk halaman ini.');
         }
 
-        $units = \App\Models\Unit::all();
+        $user = auth()->user();
+        if ($user->hasRole('Super Admin')) {
+            $units = \App\Models\Unit::all();
+        } else {
+            $units = \App\Models\Unit::where('id', $user->unit_id)->get();
+        }
         return view('document_types.edit', compact('documentType', 'units'));
     }
 
