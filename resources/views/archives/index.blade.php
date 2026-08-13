@@ -337,6 +337,11 @@
                                 <x-button variant="outline" class="px-2.5 py-1 text-xs" onclick="window.location='{{ route('archives.show', $archive->id) }}'">
                                     Detail
                                 </x-button>
+                                @can('archive.update')
+                                    <x-button variant="secondary" class="px-2.5 py-1 text-xs bg-yellow-500 hover:bg-yellow-600 text-white border-transparent" onclick="window.location='{{ route('archives.edit', $archive->id) }}'">
+                                        Edit
+                                    </x-button>
+                                @endcan
                                 @can('archive.delete')
                                     <form action="{{ route('archives.destroy', $archive->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Apakah Anda yakin ingin memindahkan arsip ini ke sampah?')">
                                         @csrf

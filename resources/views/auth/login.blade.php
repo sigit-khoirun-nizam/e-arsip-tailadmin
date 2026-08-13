@@ -7,6 +7,7 @@
             <div class="flex w-full flex-1 flex-col lg:w-1/2">
                 <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
                     <div class="mb-5 sm:mb-8">
+                        <img src="{{ asset('images/logo-kkusb.png') }}" alt="Logo KKUSB" class="h-8 w-auto object-contain mb-4">
                         <h1 class="text-2xl font-bold text-gray-800 dark:text-white/90">
                             E-Arsip KKUSB
                         </h1>

@@ -49,9 +49,10 @@
             </button>
 
             <!-- Logo (mobile only) -->
-            <a href="/" class="xl:hidden">
-                <img class="dark:hidden" src="/images/logo/logo.svg" alt="Logo" />
-                <img class="hidden dark:block" src="/images/logo/logo-dark.svg" alt="Logo" />
+            <a href="/" class="xl:hidden flex items-center gap-2">
+                <img class="dark:hidden h-8 w-auto object-contain" src="{{ asset('images/logo-kkusb.png') }}" alt="Logo" />
+                <img class="hidden dark:block h-8 w-auto object-contain" src="{{ asset('images/logo-kkusb.png') }}" alt="Logo" />
+                <span class="text-xl font-bold text-gray-800 dark:text-white">KKUSB</span>
             </a>
 
             <!-- Application Menu Toggle (mobile only) -->

@@ -197,6 +197,97 @@ class ArchiveController extends Controller
 
         return redirect()->route('archives.index')->with('success', 'Arsip digital berhasil diunggah dan diajukan untuk persetujuan.');
     }
+    public function edit(Archive $archive)
+    {
+        $user = auth()->user();
+        
+        // Authorization check: User must be Super Admin, or belong to the archive's unit
+        if (!$user->hasRole('Super Admin') && $user->unit_id !== $archive->unit_id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit arsip ini.');
+        }
+
+        if ($user->hasRole('Super Admin')) {
+            $categories = Category::all();
+            $units = Unit::all();
+            $ordners = Ordner::all();
+        } else {
+            $categories = Category::where('unit_id', $user->unit_id)->get();
+            $units = Unit::where('id', $user->unit_id)->get();
+            $ordners = Ordner::where('unit_id', $user->unit_id)->get();
+        }
+        $documentTypes = DocumentType::all();
+        
+        return view('archives.edit', compact('archive', 'categories', 'documentTypes', 'units', 'ordners'));
+    }
+
+    public function update(Request $request, Archive $archive)
+    {
+        $user = auth()->user();
+        
+        // Authorization check
+        if (!$user->hasRole('Super Admin') && $user->unit_id !== $archive->unit_id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengedit arsip ini.');
+        }
+
+        $request->validate([
+            'code' => 'required|string|max:255|unique:archives,code,' . $archive->id,
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'category_id' => 'required|exists:categories,id',
+            'unit_id' => 'required|exists:units,id',
+            'shelf_code' => 'nullable|string|max:255',
+            'ordner_id' => 'required|exists:ordners,id',
+            'file' => 'nullable|file|max:20480',
+        ], [
+            'code.unique' => 'Kode arsip sudah digunakan.',
+            'code.required' => 'Kode arsip wajib diisi.',
+            'title.required' => 'Judul arsip wajib diisi.',
+            'file.max' => 'Ukuran file tidak boleh lebih dari 20MB.',
+        ]);
+
+        DB::transaction(function () use ($request, $archive) {
+            $archive->update([
+                'code' => $request->code,
+                'title' => $request->title,
+                'description' => $request->description,
+                'category_id' => $request->category_id,
+                'unit_id' => $request->unit_id,
+                'shelf_code' => $request->shelf_code,
+                'ordner_id' => $request->ordner_id,
+            ]);
+
+            if ($request->hasFile('file')) {
+                $lastVersion = \App\Models\ArchiveVersion::where('archive_id', $archive->id)->latest()->first();
+                $nextVersionNumber = $lastVersion ? ((int) str_replace('V', '', $lastVersion->version)) + 1 : 1;
+                $versionName = 'V' . $nextVersionNumber;
+
+                $file = $request->file('file');
+                $path = $file->store('archives/' . $archive->uuid, 'public');
+                $checksum = hash_file('sha256', $file->getRealPath());
+
+                $archiveFile = \App\Models\ArchiveFile::create([
+                    'archive_id' => $archive->id,
+                    'original_name' => $file->getClientOriginalName(),
+                    'file_path' => $path,
+                    'extension' => $file->getClientOriginalExtension(),
+                    'mime_type' => $file->getClientMimeType(),
+                    'file_size' => $file->getSize(),
+                    'checksum_sha256' => $checksum,
+                    'uploaded_by' => auth()->id(),
+                ]);
+
+                \App\Models\ArchiveVersion::create([
+                    'archive_id' => $archive->id,
+                    'archive_file_id' => $archiveFile->id,
+                    'version' => $versionName,
+                    'notes' => 'Diperbarui melalui form edit',
+                    'created_by' => auth()->id(),
+                ]);
+            }
+        });
+
+        return redirect()->route('archives.index')->with('success', 'Arsip berhasil diperbarui.');
+    }
 
     public function show(Archive $archive)
     {
