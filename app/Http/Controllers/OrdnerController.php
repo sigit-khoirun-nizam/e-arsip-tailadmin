@@ -178,8 +178,8 @@ class OrdnerController extends Controller
         $hexColor = $ordner->unit?->color ?? '#10b981';
         list($r, $g, $b) = $this->hexToRgb($hexColor);
 
-        // Inisialisasi TCPDF dengan ukuran khusus: lebar 80mm, tinggi 260mm
-        $pdf = new \TCPDF('P', 'mm', array(80, 260), true, 'UTF-8', false);
+        // Inisialisasi TCPDF dengan ukuran khusus: lebar 80mm, tinggi 210mm
+        $pdf = new \TCPDF('P', 'mm', array(80, 210), true, 'UTF-8', false);
         $pdf->SetCreator('KKUSB E-Arsip');
         $pdf->SetTitle('Label Ordner - ' . $ordner->code);
         $pdf->setPrintHeader(false);
@@ -190,22 +190,22 @@ class OrdnerController extends Controller
         $pdf->SetAutoPageBreak(false, 0);
         $pdf->AddPage();
 
-        // 1. Gambar Sidebar (x=0, y=0, w=16mm, h=260mm) dengan warna unit
+        // 1. Gambar Sidebar (x=0, y=0, w=16mm, h=210mm) dengan warna unit
         $pdf->SetFillColor($r, $g, $b);
-        $pdf->Rect(0, 0, 16, 260, 'F');
+        $pdf->Rect(0, 0, 16, 210, 'F');
 
         // 2. Tulis Nama Unit Kerja secara Vertikal di dalam Sidebar Hijau (Bottom-to-Top)
         $pdf->SetTextColor(255, 255, 255);
         $pdf->SetFont('helvetica', 'B', 20);
         
         $pdf->StartTransform();
-        // Rotasi 270 derajat (membaca dari bawah ke atas) dengan pusat rotasi x=8, y=130
-        $pdf->Rotate(270, 8, 130);
+        // Rotasi 270 derajat (membaca dari bawah ke atas) dengan pusat rotasi x=8, y=105
+        $pdf->Rotate(270, 8, 105);
         
         $unitName = strtoupper($ordner->unit?->short_name ?? 'UNIT');
-        // Letakkan cell di tengah tinggi halaman (lebar cell = 260mm) agar teks secara vertikal & horisontal pas di tengah
-        $pdf->SetXY(-130, 122); 
-        $pdf->Cell(260, 16, $unitName, 0, 0, 'C', false, '', 0, false, 'T', 'M');
+        // Letakkan cell di tengah tinggi halaman (lebar cell = 210mm) agar teks secara vertikal & horisontal pas di tengah
+        $pdf->SetXY(-105, 97); 
+        $pdf->Cell(210, 16, $unitName, 0, 0, 'C', false, '', 0, false, 'T', 'M');
         $pdf->StopTransform();
 
         // 3. Render bagian kanan isi label menggunakan HTML
@@ -215,9 +215,9 @@ class OrdnerController extends Controller
         $htmlMain = view('ordners.pdf_main', compact('ordner', 'hexColor'))->render();
         $pdf->writeHTMLCell(64, 200, 16, 0, $htmlMain, 0, 0, false, true, 'C', true);
 
-        // Bagian bawah (Kode Ordner diletakkan di posisi y=215 agar selalu berada di paling bawah)
+        // Bagian bawah (Kode Ordner diletakkan di posisi y=165 agar selalu berada di paling bawah)
         $htmlFooter = view('ordners.pdf_footer', compact('ordner', 'hexColor'))->render();
-        $pdf->writeHTMLCell(64, 40, 16, 215, $htmlFooter, 0, 0, false, true, 'C', true);
+        $pdf->writeHTMLCell(64, 40, 16, 165, $htmlFooter, 0, 0, false, true, 'C', true);
 
         return response($pdf->Output('label_ordner_' . $ordner->id . '.pdf', 'S'))
             ->header('Content-Type', 'application/pdf')
