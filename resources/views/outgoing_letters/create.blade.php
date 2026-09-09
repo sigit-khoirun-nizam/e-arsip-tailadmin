@@ -8,6 +8,17 @@
             <form method="POST" action="{{ route('outgoing-letters.store') }}" enctype="multipart/form-data" class="space-y-4">
                 @csrf
 
+                <div class="mb-4">
+                    <x-input 
+                        name="nomor_surat_preview" 
+                        id="nomor_surat_preview"
+                        label="Nomor Surat (Otomatis)" 
+                        value="{{ $nextNumberFormatted ?? '001' }}..." 
+                        readonly="true"
+                        class="bg-gray-50 text-gray-500 cursor-not-allowed dark:bg-gray-800"
+                    />
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <x-input 
                         name="tanggal" 
@@ -143,4 +154,54 @@
             });
         </script>
     @endif
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const units = @json($units);
+            const documentTypes = @json($documentTypes);
+            const nextNumber = "{{ $nextNumberFormatted ?? '001' }}";
+
+            function updateNomorSurat() {
+                const tanggalInput = document.querySelector('input[name="tanggal"]');
+                const unitSelect = document.querySelector('select[name="unit_id"]');
+                const docTypeSelect = document.querySelector('select[name="document_type_id"]');
+
+                if (!tanggalInput || !unitSelect || !docTypeSelect) return;
+
+                const tanggal = tanggalInput.value;
+                const unitId = unitSelect.value;
+                const docTypeId = docTypeSelect.value;
+
+                if (!tanggal) return;
+
+                const dateObj = new Date(tanggal);
+                const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const year = dateObj.getFullYear();
+
+                let unitCode = '...';
+                if (unitId) {
+                    const unit = units.find(u => u.id == unitId);
+                    if (unit) unitCode = unit.code;
+                }
+
+                let docCode = 'GEN';
+                if (docTypeId) {
+                    const doc = documentTypes.find(d => d.id == docTypeId);
+                    if (doc && doc.code) docCode = doc.code;
+                }
+
+                const preview = `${nextNumber}.${unitCode}/${docCode}/${month}.${year}`;
+                const previewInput = document.getElementById('nomor_surat_preview');
+                if (previewInput) {
+                    previewInput.value = preview;
+                }
+            }
+
+            document.querySelector('input[name="tanggal"]').addEventListener('change', updateNomorSurat);
+            document.querySelector('select[name="unit_id"]').addEventListener('change', updateNomorSurat);
+            document.querySelector('select[name="document_type_id"]').addEventListener('change', updateNomorSurat);
+
+            // Run once on load
+            updateNomorSurat();
+        });
+    </script>
 @endpush

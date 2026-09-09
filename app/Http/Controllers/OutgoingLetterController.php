@@ -18,11 +18,18 @@ class OutgoingLetterController extends Controller
     {
         $query = OutgoingLetter::with(['unit', 'documentType', 'letterAttachments']);
 
+        $user = auth()->user();
+        if (!$user->hasRole('Super Admin')) {
+            $query->where('unit_id', $user->unit_id);
+        }
+
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where('nomor_surat', 'like', "%{$search}%")
+            $query->where(function($q) use ($search) {
+                $q->where('nomor_surat', 'like', "%{$search}%")
                   ->orWhere('perihal', 'like', "%{$search}%")
                   ->orWhere('kepada', 'like', "%{$search}%");
+            });
         }
 
         $letters = $query->latest()->paginate(10);
@@ -51,7 +58,20 @@ class OutgoingLetterController extends Controller
             $previousLetterNumber = $lastLetter->nomor_surat;
         }
 
-        return view('outgoing_letters.create', compact('units', 'documentTypes', 'previousLetterNumber'));
+        // Calculate next sequence number for current year to preview
+        $currentYear = date('Y');
+        $lastLetterNumber = OutgoingLetter::whereYear('tanggal', $currentYear)
+            ->get(['nomor_surat'])
+            ->map(function($letter) {
+                $parts = explode('.', $letter->nomor_surat);
+                return is_numeric($parts[0]) ? (int)$parts[0] : 0;
+            })
+            ->max();
+
+        $nextNumber = $lastLetterNumber ? $lastLetterNumber + 1 : 1;
+        $nextNumberFormatted = sprintf('%03d', $nextNumber);
+
+        return view('outgoing_letters.create', compact('units', 'documentTypes', 'previousLetterNumber', 'nextNumberFormatted'));
     }
 
     public function store(Request $request)
